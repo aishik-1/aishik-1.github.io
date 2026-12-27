@@ -3,119 +3,154 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Developer Bento — Interactive GitHub Portfolio</title>
+  <title>Aishik Roy — Arcade Bento Portfolio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="bg-grid" aria-hidden="true"></div>
+  <!-- Always-Animated 60fps Arcade Starfield & Grid Canvas -->
+  <canvas id="arcade-bg" aria-hidden="true"></canvas>
+  <div class="crt-scanlines" aria-hidden="true"></div>
 
   <header class="topbar">
     <div class="topbar-left">
       <span class="status-dot"></span>
-      <span class="mono muted" id="top-handle">@octocat</span>
+      <span class="mono neon-text" id="top-handle">PLAYER 1 // @aishik-1</span>
     </div>
     <div class="topbar-actions">
+      <button class="cmd-btn" id="toggle-sound" type="button" title="Toggle 8-bit Sound Effects">
+        <span id="sound-label">🔇 SFX OFF</span>
+      </button>
       <button class="cmd-btn" id="open-cmd" type="button" title="Open Command Palette">
-        <span>Command Menu</span>
+        <span>Command</span>
         <kbd>⌘K</kbd>
       </button>
-      <button class="icon-btn" id="cycle-accent" type="button" title="Switch Accent Theme">
-        🎨
-      </button>
+      <button class="icon-btn" id="cycle-accent" type="button" title="Switch Neon Theme">🎨</button>
     </div>
   </header>
 
   <main class="bento-container">
-    <!-- 1. Hero Card (2 cols) -->
+    <!-- 1. RPG Player Hero Card (2 cols) -->
     <section class="bento-card span-2 hero-card" data-spotlight>
       <div class="hero-top">
         <div class="avatar-wrap">
           <img id="avatar" src="https://avatars.githubusercontent.com/u/583231?v=4" alt="Avatar" />
+          <span class="lvl-badge mono" id="lvl-badge">LVL 1</span>
         </div>
         <div class="hero-badges">
-          <span class="pill live"><span class="pulse"></span> Available for collab</span>
+          <span class="pill live"><span class="pulse"></span> PLAYER 1 READY</span>
           <span class="pill mono" id="location-pill">📍 Earth</span>
         </div>
       </div>
+
       <div class="hero-body">
-        <h1 id="display-name">Loading profile...</h1>
-        <p class="subtitle mono" id="role-line">JavaScript · TypeScript · Modern Web</p>
-        <p class="bio" id="bio-text">Fetching live GitHub profile data...</p>
+        <h1 id="display-name">Loading Player...</h1>
+        <p class="subtitle mono" id="role-line">&gt; JS MAGE · FULL-STACK · GAME-DEV</p>
+        <p class="bio" id="bio-text">Fetching live GitHub quest data...</p>
+
+        <div class="xp-wrap">
+          <div class="xp-labels mono">
+            <span id="xp-text">XP 0</span>
+            <span id="xp-next">0% TO NEXT LVL</span>
+          </div>
+          <div class="xp-track">
+            <div class="xp-fill" id="xp-fill"></div>
+          </div>
+        </div>
       </div>
+
       <div class="hero-actions">
-        <a id="github-link" class="btn primary" href="https://github.com/octocat" target="_blank" rel="noreferrer">
-          View GitHub ↗
+        <a id="github-link" class="btn primary" href="https://github.com/aishik-1" target="_blank" rel="noreferrer">
+          GitHub Profile ↗
         </a>
         <button id="copy-profile" class="btn ghost" type="button">Copy Handle</button>
         <form id="user-switch-form" class="user-switch">
-          <input id="user-input" type="text" placeholder="Try any GitHub username..." aria-label="GitHub username" />
+          <input id="user-input" type="text" placeholder="Load any GitHub player..." aria-label="GitHub username" />
           <button type="submit" class="btn ghost small">Load</button>
         </form>
       </div>
     </section>
 
-    <!-- 2. Live Stats Card -->
+    <!-- 2. Playable Arcade Mini-Game Card -->
+    <section class="bento-card game-card" data-spotlight>
+      <div class="card-header">
+        <h2>🕹️ Star Catcher</h2>
+        <div class="mono game-scores">
+          <span>SCR <strong id="game-score">0</strong></span>
+          <span>HI <strong id="game-best">0</strong></span>
+        </div>
+      </div>
+      <div class="game-stage">
+        <canvas id="mini-game" width="320" height="210"></canvas>
+        <div id="game-overlay" class="game-overlay">
+          <p class="mono blink-text" id="game-status">DEMO MODE · CATCH ★ DODGE 👾</p>
+          <button id="start-game" class="btn primary small" type="button">▶ PLAY NOW</button>
+        </div>
+      </div>
+      <p class="muted small-note mono">Move: ← → / A D / Mouse · Catch ★ (+10) ◆ (+25)</p>
+    </section>
+
+    <!-- 3. Character Stats Card -->
     <section class="bento-card stats-card" data-spotlight>
       <div class="card-header">
-        <h2>⚡ GitHub Metrics</h2>
+        <h2>⚡ Character Stats</h2>
         <span class="mono tag">LIVE API</span>
       </div>
       <div class="stats-grid">
         <div class="stat-tile">
-          <span class="stat-label">REPOSITORIES</span>
+          <span class="stat-label">QUESTS (REPOS)</span>
           <span class="stat-value" id="stat-repos">0</span>
         </div>
         <div class="stat-tile">
-          <span class="stat-label">TOTAL STARS</span>
+          <span class="stat-label">STARS EARNED</span>
           <span class="stat-value" id="stat-stars">0</span>
         </div>
         <div class="stat-tile">
-          <span class="stat-label">FOLLOWERS</span>
+          <span class="stat-label">GUILD (FOLLOWERS)</span>
           <span class="stat-value" id="stat-followers">0</span>
         </div>
         <div class="stat-tile">
-          <span class="stat-label">TOTAL FORKS</span>
+          <span class="stat-label">LOOT (FORKS)</span>
           <span class="stat-value" id="stat-forks">0</span>
         </div>
       </div>
     </section>
 
-    <!-- 3. Top Languages Card -->
+    <!-- 4. Skill Loadout (Languages) Card -->
     <section class="bento-card langs-card" data-spotlight>
       <div class="card-header">
-        <h2>🧩 Top Languages</h2>
-        <span class="mono tag">INTERACTIVE</span>
+        <h2>⚔️ Skill Loadout</h2>
+        <span class="mono tag">TECH TREE</span>
       </div>
       <div id="lang-bar" class="lang-bar"></div>
       <ul id="lang-list" class="lang-list"></ul>
     </section>
 
-    <!-- 4. Tech Stack & Focus Card -->
+    <!-- 5. Power-Ups & Controls Card -->
     <section class="bento-card stack-card" data-spotlight>
       <div class="card-header">
-        <h2>🛠️ Core Stack</h2>
-        <span class="mono tag">JS ECOSYSTEM</span>
+        <h2>🔋 Power-Ups</h2>
+        <span class="mono tag">EQUIPPED</span>
       </div>
       <div class="stack-pills">
-        <span class="stack-pill">JavaScript (ES2025)</span>
+        <span class="stack-pill">JavaScript</span>
         <span class="stack-pill">TypeScript</span>
         <span class="stack-pill">Node.js</span>
-        <span class="stack-pill">React / Next.js</span>
-        <span class="stack-pill">CSS / Tailwind</span>
+        <span class="stack-pill">HTML5 Canvas</span>
+        <span class="stack-pill">Web Audio</span>
         <span class="stack-pill">GitHub Actions</span>
       </div>
-      <p class="muted small-note">Click <kbd>⌘K</kbd> anywhere to open the quick command palette.</p>
+      <button id="overdrive-btn" class="btn ghost small full-w" type="button">⚡ Toggle Overdrive Mode</button>
     </section>
 
-    <!-- 5. Featured Projects Card (Full Width) -->
+    <!-- 6. Active Quests (Repositories) Full Width -->
     <section class="bento-card span-3 projects-card" data-spotlight>
       <div class="card-header wrap">
         <div>
-          <h2>🚀 Featured Repositories</h2>
-          <p class="muted small-note">Click any repository card for details, or filter by language.</p>
+          <h2>🚀 Active Quests (Repositories)</h2>
+          <p class="muted small-note">Click any quest card to inspect loot & details, or filter by skill.</p>
         </div>
         <div id="lang-filters" class="filter-bar"></div>
       </div>
@@ -123,18 +158,18 @@
     </section>
   </main>
 
-  <!-- Project Detail Modal -->
+  <!-- Repo Detail Modal -->
   <dialog id="repo-modal" class="modal">
     <div class="modal-content">
       <div class="modal-header">
-        <h3 id="modal-title">Repository</h3>
+        <h3 id="modal-title">Quest</h3>
         <button id="close-modal" class="icon-btn" type="button" aria-label="Close">✕</button>
       </div>
       <p id="modal-desc" class="bio"></p>
       <div id="modal-meta" class="modal-meta mono"></div>
       <div class="modal-actions">
         <a id="modal-link" class="btn primary" href="#" target="_blank" rel="noreferrer">Open on GitHub ↗</a>
-        <a id="modal-homepage" class="btn ghost" href="#" target="_blank" rel="noreferrer" hidden>Live Demo ↗</a>
+        <a id="modal-homepage" class="btn ghost" href="#" target="_blank" rel="noreferrer" hidden>Play / Demo ↗</a>
       </div>
     </div>
   </dialog>
@@ -142,7 +177,7 @@
   <!-- Command Palette Modal -->
   <dialog id="cmd-modal" class="modal cmd-modal">
     <div class="cmd-box">
-      <input id="cmd-input" type="text" placeholder="Type a command or search..." autocomplete="off" />
+      <input id="cmd-input" type="text" placeholder="Type a command..." autocomplete="off" />
       <ul id="cmd-list" class="cmd-list"></ul>
     </div>
   </dialog>
