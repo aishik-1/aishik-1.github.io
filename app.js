@@ -1,6 +1,5 @@
-/**
- * Always-Animated Arcade Bento Portfolio + Playable Star Catcher Mini-Game
- */
+import * as THREE from "three";
+
 const DEFAULT_USERNAME = "aishik-1";
 
 const LANG_COLORS = {
@@ -15,264 +14,181 @@ const LANG_COLORS = {
   "C++": "#f34b7d",
   Shell: "#89e051",
   Vue: "#41b883",
-  Ruby: "#701516",
 };
 
-const ACCENTS = ["cyan", "violet", "emerald"];
-let accentIdx = 0;
-let overdrive = false;
-let soundEnabled = false;
 let currentRepos = [];
 let currentUsername = new URLSearchParams(window.location.search).get("user") || DEFAULT_USERNAME;
+let prismHigh = true;
 
-// --- 1. Web Audio 8-bit Chiptune SFX (Zero external files) ---
-let audioCtx = null;
-function playTone(freq, duration = 0.08, type = "square", vol = 0.05) {
-  if (!soundEnabled) return;
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
-  osc.start();
-  osc.stop(audioCtx.currentTime + duration);
+// --- 1. Three.js Realistic 3D Atmospheric Alpine Lake & Prism Horizon ---
+const canvas = document.getElementById("three-scene");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x040509);
+scene.fog = new THREE.FogExp2(0x060810, 0.016);
+
+const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 300);
+camera.position.set(0, 6.5, 34);
+
+// Lighting matching the PFP: Warm Crimson-Amber left + Electric Cobalt-Blue right + Moonlight
+const ambientLight = new THREE.AmbientLight(0x1a1e2e, 1.1);
+scene.add(ambientLight);
+
+const warmLight = new THREE.DirectionalLight(0xff5a1f, 2.8);
+warmLight.position.set(-28, 18, -32);
+scene.add(warmLight);
+
+const coolLight = new THREE.DirectionalLight(0x3b82f6, 2.8);
+coolLight.position.set(28, 18, -32);
+scene.add(coolLight);
+
+const rimLight = new THREE.PointLight(0xffffff, 24, 90, 1.4);
+rimLight.position.set(0, 14, -40);
+scene.add(rimLight);
+
+// Procedural Mountain Range (Multi-octave noise)
+function ridgeNoise(x, z) {
+  const n1 = Math.sin(x * 0.08) * Math.cos(z * 0.08);
+  const n2 = Math.sin(x * 0.19 + 1.4) * Math.sin(z * 0.17 + 0.8) * 0.5;
+  const n3 = Math.cos(x * 0.41 - z * 0.33) * 0.22;
+  const ridge = 1 - Math.abs(n1 + n2 * 0.6);
+  return Math.pow(Math.max(0, ridge), 1.6) * 18 + n3 * 4;
 }
 
-// --- 2. Always-Animated 60fps Starfield + Synthwave Grid Background ---
-(function initArcadeBackground() {
-  const canvas = document.getElementById("arcade-bg");
-  const ctx = canvas.getContext("2d");
-  let w = 0;
-  let h = 0;
-  let gridOffset = 0;
+const terrainGeo = new THREE.PlaneGeometry(180, 120, 150, 110);
+terrainGeo.rotateX(-Math.PI / 2);
+const pos = terrainGeo.attributes.position;
+for (let i = 0; i < pos.count; i++) {
+  const x = pos.getX(i);
+  const z = pos.getZ(i);
+  // Keep foreground open for the lake, rise into realistic peaks in the distance
+  const distFactor = THREE.MathUtils.smoothstep(-z, -10, 48);
+  const valley = THREE.MathUtils.smoothstep(Math.abs(x), 4, 42);
+  const height = ridgeNoise(x, z) * distFactor * (0.35 + valley * 0.85) - 1.2;
+  pos.setY(i, height);
+}
+terrainGeo.computeVertexNormals();
 
-  const stars = Array.from({ length: 85 }, () => ({
-    x: Math.random(),
-    y: Math.random(),
-    z: Math.random() * 1.5 + 0.4,
-    size: Math.random() * 1.8 + 0.6,
-  }));
+const terrainMat = new THREE.MeshStandardMaterial({
+  color: 0x10131c,
+  roughness: 0.88,
+  metalness: 0.15,
+  flatShading: false,
+});
+const terrain = new THREE.Mesh(terrainGeo, terrainMat);
+terrain.position.set(0, 0, -24);
+scene.add(terrain);
 
-  function resize() {
-    w = canvas.width = window.innerWidth;
-    h = canvas.height = window.innerHeight;
-  }
-  window.addEventListener("resize", resize);
-  resize();
+// Realistic Reflective Water Surface with Dynamic Vertex Ripples
+const waterGeo = new THREE.PlaneGeometry(180, 110, 120, 80);
+waterGeo.rotateX(-Math.PI / 2);
+const waterMat = new THREE.MeshStandardMaterial({
+  color: 0x050912,
+  roughness: 0.12,
+  metalness: 0.92,
+});
+const water = new THREE.Mesh(waterGeo, waterMat);
+water.position.set(0, 0.2, 8);
+scene.add(water);
+const waterPos = waterGeo.attributes.position;
+const baseWaterZ = new Float32Array(waterPos.count);
+for (let i = 0; i < waterPos.count; i++) baseWaterZ[i] = waterPos.getZ(i);
 
-  function loop() {
-    ctx.clearRect(0, 0, w, h);
-    const speedMult = overdrive ? 3.2 : 1;
-    const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#22d3ee";
-
-    // Moving perspective horizon grid
-    const horizon = h * 0.56;
-    ctx.strokeStyle = overdrive ? "rgba(236, 72, 153, 0.22)" : "rgba(34, 211, 238, 0.12)";
-    ctx.lineWidth = 1;
-
-    gridOffset = (gridOffset + 0.6 * speedMult) % 40;
-    for (let y = horizon; y < h; y += 26) {
-      const p = (y - horizon) / (h - horizon);
-      const yy = horizon + Math.pow(p, 1.5) * (h - horizon) + (gridOffset * p * 0.4);
-      ctx.beginPath();
-      ctx.moveTo(0, yy);
-      ctx.lineTo(w, yy);
-      ctx.stroke();
-    }
-
-    const centerX = w / 2;
-    for (let i = -10; i <= 10; i++) {
-      ctx.beginPath();
-      ctx.moveTo(centerX + i * 35, horizon);
-      ctx.lineTo(centerX + i * 190, h);
-      ctx.stroke();
-    }
-
-    // Floating stars
-    stars.forEach((s) => {
-      s.y += 0.0012 * s.z * speedMult;
-      if (s.y > 1) {
-        s.y = 0;
-        s.x = Math.random();
-      }
-      ctx.fillStyle = overdrive ? "#f472b6" : accent;
-      ctx.globalAlpha = 0.25 + s.z * 0.35;
-      ctx.beginPath();
-      ctx.arc(s.x * w, s.y * h, s.size, 0, Math.PI * 2);
-      ctx.fill();
-    });
-    ctx.globalAlpha = 1;
-
-    requestAnimationFrame(loop);
-  }
-  loop();
-})();
-
-// --- 3. Playable "Star Catcher" Mini-Game (Always-Animated Attract Mode + Play Mode) ---
-(function initMiniGame() {
-  const canvas = document.getElementById("mini-game");
-  const ctx = canvas.getContext("2d");
-  const overlay = document.getElementById("game-overlay");
-  const startBtn = document.getElementById("start-game");
-  const statusEl = document.getElementById("game-status");
-  const scoreEl = document.getElementById("game-score");
-  const bestEl = document.getElementById("game-best");
-
-  let best = Number(localStorage.getItem("bento_arcade_best") || 0);
-  bestEl.textContent = best;
-
-  let playing = false;
-  let score = 0;
-  let lives = 3;
-  let shipX = canvas.width / 2;
-  const shipW = 34;
-  const keys = { left: false, right: false };
-  let items = [];
-  let frame = 0;
-
-  function spawnItem() {
-    const r = Math.random();
-    const type = r < 0.24 ? "bug" : r < 0.42 ? "gem" : "star";
-    items.push({
-      x: 16 + Math.random() * (canvas.width - 32),
-      y: -12,
-      vy: 1.5 + Math.random() * 1.4 + Math.min(2, score / 200),
-      type,
-    });
-  }
-
-  function resetGame() {
-    score = 0;
-    lives = 3;
-    items = [];
-    playing = true;
-    scoreEl.textContent = "0";
-    overlay.classList.add("hidden");
-    playTone(520, 0.1, "square");
-  }
-
-  startBtn.addEventListener("click", resetGame);
-
-  window.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") keys.left = true;
-    if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") keys.right = true;
+// Volumetric Chromatic Prism Light Pillars (Matching PFP)
+function createPrismCurtain(color, x, scaleX) {
+  const geo = new THREE.PlaneGeometry(scaleX, 42, 1, 1);
+  const mat = new THREE.MeshBasicMaterial({
+    color,
+    transparent: true,
+    opacity: 0.16,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    depthWrite: false,
   });
-  window.addEventListener("keyup", (e) => {
-    if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") keys.left = false;
-    if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") keys.right = false;
-  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(x, 18, -55);
+  return mesh;
+}
 
-  canvas.addEventListener("mousemove", (e) => {
-    if (!playing) return;
-    const rect = canvas.getBoundingClientRect();
-    shipX = ((e.clientX - rect.left) / rect.width) * canvas.width;
-  });
+const warmCurtain = createPrismCurtain(0xff4d1c, -12, 24);
+const coreCurtain = createPrismCurtain(0xffffff, 0, 10);
+const coolCurtain = createPrismCurtain(0x2563eb, 12, 24);
+scene.add(warmCurtain, coreCurtain, coolCurtain);
 
-  function drawShip(x, y) {
-    ctx.fillStyle = "#22d3ee";
-    ctx.fillRect(x - 4, y - 12, 8, 6);
-    ctx.fillStyle = "#38bdf8";
-    ctx.fillRect(x - 10, y - 6, 20, 6);
-    ctx.fillStyle = "#818cf8";
-    ctx.fillRect(x - 16, y, 32, 6);
-    // Thruster flame
-    ctx.fillStyle = frame % 10 < 5 ? "#f97316" : "#facc15";
-    ctx.fillRect(x - 3, y + 6, 6, 5);
+// Realistic Starfield & Atmospheric Mist Particles
+const starCount = 900;
+const starGeo = new THREE.BufferGeometry();
+const starPositions = new Float32Array(starCount * 3);
+for (let i = 0; i < starCount; i++) {
+  starPositions[i * 3] = (Math.random() - 0.5) * 200;
+  starPositions[i * 3 + 1] = Math.random() * 65 + 4;
+  starPositions[i * 3 + 2] = -Math.random() * 110 - 10;
+}
+starGeo.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
+const starMat = new THREE.PointsMaterial({
+  color: 0xe2e8f0,
+  size: 0.24,
+  transparent: true,
+  opacity: 0.75,
+});
+const stars = new THREE.Points(starGeo, starMat);
+scene.add(stars);
+
+// Mouse Parallax
+const mouse = { x: 0, y: 0, targetX: 0, targetY: 0 };
+window.addEventListener("mousemove", (e) => {
+  mouse.targetX = (e.clientX / window.innerWidth - 0.5) * 2;
+  mouse.targetY = (e.clientY / window.innerHeight - 0.5) * 2;
+});
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+const clock = new THREE.Clock();
+function animate3D() {
+  const t = clock.getElapsedTime();
+
+  // Smooth camera parallax + subtle breathing drift
+  mouse.x += (mouse.targetX - mouse.x) * 0.04;
+  mouse.y += (mouse.targetY - mouse.y) * 0.04;
+  camera.position.x = mouse.x * 4.5 + Math.sin(t * 0.18) * 1.2;
+  camera.position.y = 6.5 - mouse.y * 1.6 + Math.cos(t * 0.22) * 0.25;
+  camera.lookAt(0, 4.2, -24);
+
+  // Subtle realistic water ripples
+  for (let i = 0; i < waterPos.count; i++) {
+    const x = waterPos.getX(i);
+    const z = baseWaterZ[i];
+    const wave =
+      Math.sin(x * 0.25 + t * 1.1) * 0.09 +
+      Math.cos(z * 0.35 + t * 0.85) * 0.07;
+    waterPos.setY(i, wave);
   }
+  waterPos.needsUpdate = true;
+  waterGeo.computeVertexNormals();
 
-  function tick() {
-    frame++;
-    ctx.fillStyle = "#03060d";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  // Subtle prism aurora shimmer
+  const mult = prismHigh ? 1 : 0.45;
+  warmCurtain.material.opacity = (0.14 + Math.sin(t * 0.8) * 0.04) * mult;
+  coolCurtain.material.opacity = (0.14 + Math.cos(t * 0.7) * 0.04) * mult;
+  coreCurtain.material.opacity = (0.09 + Math.sin(t * 1.1) * 0.03) * mult;
 
-    // Subtle arcade grid inside game
-    ctx.strokeStyle = "rgba(34, 211, 238, 0.08)";
-    for (let gx = 0; gx < canvas.width; gx += 32) {
-      ctx.beginPath();
-      ctx.moveTo(gx, 0);
-      ctx.lineTo(gx, canvas.height);
-      ctx.stroke();
-    }
+  stars.rotation.y = t * 0.004;
 
-    if (frame % 26 === 0) spawnItem();
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate3D);
+}
+animate3D();
 
-    if (playing) {
-      if (keys.left) shipX -= 4.2;
-      if (keys.right) shipX += 4.2;
-    } else {
-      // Attract mode autopilot: chase nearest star/gem
-      const target = items.find((it) => it.type !== "bug");
-      if (target) shipX += (target.x - shipX) * 0.08;
-    }
-    shipX = Math.max(shipW / 2, Math.min(canvas.width - shipW / 2, shipX));
-
-    const shipY = canvas.height - 22;
-
-    for (let i = items.length - 1; i >= 0; i--) {
-      const it = items[i];
-      it.y += it.vy;
-
-      ctx.font = "15px monospace";
-      ctx.textAlign = "center";
-      if (it.type === "star") {
-        ctx.fillStyle = "#facc15";
-        ctx.fillText("★", it.x, it.y);
-      } else if (it.type === "gem") {
-        ctx.fillStyle = "#22d3ee";
-        ctx.fillText("◆", it.x, it.y);
-      } else {
-        ctx.fillStyle = "#f43f5e";
-        ctx.fillText("👾", it.x, it.y);
-      }
-
-      // Collision check
-      if (Math.abs(it.x - shipX) < 18 && Math.abs(it.y - shipY) < 14) {
-        items.splice(i, 1);
-        if (playing) {
-          if (it.type === "bug") {
-            lives--;
-            playTone(160, 0.16, "sawtooth");
-            if (lives <= 0) {
-              playing = false;
-              statusEl.textContent = `GAME OVER · SCORE ${score}`;
-              overlay.classList.remove("hidden");
-            }
-          } else {
-            score += it.type === "gem" ? 25 : 10;
-            scoreEl.textContent = score;
-            playTone(it.type === "gem" ? 880 : 660, 0.07, "square");
-            if (score > best) {
-              best = score;
-              bestEl.textContent = best;
-              localStorage.setItem("bento_arcade_best", String(best));
-            }
-          }
-        }
-        continue;
-      }
-
-      if (it.y > canvas.height + 16) items.splice(i, 1);
-    }
-
-    drawShip(shipX, shipY);
-
-    if (playing) {
-      ctx.fillStyle = "#f43f5e";
-      ctx.font = "12px monospace";
-      ctx.textAlign = "left";
-      ctx.fillText("♥".repeat(lives), 10, 18);
-    }
-
-    requestAnimationFrame(tick);
-  }
-  tick();
-})();
-
-// --- 4. Spotlight, Toast, Counters & GitHub Data ---
+// --- 2. UI Spotlight, Toast & GitHub Data ---
 document.querySelectorAll("[data-spotlight]").forEach((card) => {
   card.addEventListener("mousemove", (e) => {
     const rect = card.getBoundingClientRect();
@@ -303,7 +219,7 @@ function animateCount(el, target) {
 
 async function loadProfile(username) {
   currentUsername = username.trim() || DEFAULT_USERNAME;
-  document.getElementById("top-handle").textContent = `PLAYER 1 // @${currentUsername}`;
+  document.getElementById("top-handle").textContent = currentUsername;
 
   try {
     const [userRes, reposRes] = await Promise.all([
@@ -311,7 +227,7 @@ async function loadProfile(username) {
       fetch(`https://api.github.com/users/${encodeURIComponent(currentUsername)}/repos?per_page=100&sort=updated`),
     ]);
 
-    if (!userRes.ok) throw new Error(`Player "${currentUsername}" not found (${userRes.status})`);
+    if (!userRes.ok) throw new Error(`User "${currentUsername}" not found (${userRes.status})`);
 
     const user = await userRes.json();
     const repos = reposRes.ok ? await reposRes.json() : [];
@@ -333,23 +249,12 @@ function renderProfile(user, repos) {
   document.getElementById("avatar").src = user.avatar_url;
   document.getElementById("display-name").textContent = user.name || user.login;
   document.getElementById("bio-text").textContent =
-    user.bio || "Crafting interactive web experiences, games & tools with JavaScript.";
-  document.getElementById("location-pill").textContent = `📍 ${user.location || "Earth"}`;
+    user.bio || "Building atmospheric, modern web experiences and intelligent tools.";
+  document.getElementById("location-pill").textContent = user.location || "India · IST";
   document.getElementById("github-link").href = user.html_url;
 
   const totalStars = repos.reduce((sum, r) => sum + r.stargazers_count, 0);
   const totalForks = repos.reduce((sum, r) => sum + r.forks_count, 0);
-
-  const xp = user.public_repos * 25 + totalStars * 40 + user.followers * 30 + totalForks * 20;
-  const level = Math.max(1, Math.floor(Math.sqrt(xp / 25)) + 1);
-  const nextXp = Math.pow(level, 2) * 25;
-  const prevXp = Math.pow(level - 1, 2) * 25;
-  const progress = Math.min(100, Math.max(12, Math.round(((xp - prevXp) / Math.max(1, nextXp - prevXp)) * 100)));
-
-  document.getElementById("lvl-badge").textContent = `LVL ${level}`;
-  document.getElementById("xp-text").textContent = `XP ${xp.toLocaleString()}`;
-  document.getElementById("xp-next").textContent = `${progress}% TO LVL ${level + 1}`;
-  document.getElementById("xp-fill").style.width = `${progress}%`;
 
   animateCount(document.getElementById("stat-repos"), user.public_repos);
   animateCount(document.getElementById("stat-stars"), totalStars);
@@ -371,7 +276,7 @@ function renderLanguages(repos) {
   list.innerHTML = "";
 
   if (!sorted.length) {
-    list.innerHTML = `<li class="muted">No skills unlocked yet.</li>`;
+    list.innerHTML = `<li class="muted">No language data available.</li>`;
     return;
   }
 
@@ -404,7 +309,6 @@ function renderFilters(repos) {
     btn.className = `filter-btn ${idx === 0 ? "active" : ""}`;
     btn.textContent = lang;
     btn.addEventListener("click", () => {
-      playTone(440, 0.04);
       bar.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       const filtered = lang === "All" ? currentRepos : currentRepos.filter((r) => r.language === lang);
@@ -419,33 +323,25 @@ function renderProjects(repos) {
   grid.innerHTML = "";
 
   if (!repos.length) {
-    grid.innerHTML = `<p class="muted">No public quests found.</p>`;
+    grid.innerHTML = `<p class="muted">No public repositories found.</p>`;
     return;
   }
 
   repos.forEach((repo) => {
     const card = document.createElement("article");
     card.className = "repo-card";
-    const color = LANG_COLORS[repo.language] || "#22d3ee";
-    const rank = repo.stargazers_count >= 10 ? "S-RANK" : repo.stargazers_count >= 2 ? "A-RANK" : "QUEST";
-
+    const color = LANG_COLORS[repo.language] || "#38bdf8";
     card.innerHTML = `
       <div>
-        <div class="repo-head">
-          <div class="repo-title">▸ ${repo.name}</div>
-          <span class="rank-pill">${rank}</span>
-        </div>
-        <p class="repo-desc">${repo.description || "Open-source quest on GitHub."}</p>
+        <div class="repo-title">${repo.name}</div>
+        <p class="repo-desc">${repo.description || "Open-source project on GitHub."}</p>
       </div>
       <div class="repo-foot mono">
         <span><span class="lang-dot" style="display:inline-block;background:${color};margin-right:6px"></span>${repo.language || "Code"}</span>
         <span>★ ${repo.stargazers_count} · ⑂ ${repo.forks_count}</span>
       </div>
     `;
-    card.addEventListener("click", () => {
-      playTone(580, 0.05);
-      openRepoModal(repo);
-    });
+    card.addEventListener("click", () => openRepoModal(repo));
     grid.appendChild(card);
   });
 }
@@ -472,31 +368,28 @@ repoModal.addEventListener("click", (e) => {
   if (e.target === repoModal) repoModal.close();
 });
 
-function cycleAccent() {
-  accentIdx = (accentIdx + 1) % ACCENTS.length;
-  const next = ACCENTS[accentIdx];
-  document.documentElement.setAttribute("data-accent", next);
-  playTone(620, 0.06);
-  showToast(`Neon theme: ${next.toUpperCase()}`);
-}
+// Controls
+const mainHud = document.getElementById("main-hud");
+const hudLabel = document.getElementById("hud-label");
+document.getElementById("toggle-hud").addEventListener("click", () => {
+  const hidden = mainHud.classList.toggle("hud-hidden");
+  hudLabel.textContent = hidden ? "Show UI" : "Hide UI";
+});
 
-function toggleOverdrive() {
-  overdrive = !overdrive;
-  playTone(overdrive ? 880 : 330, 0.12, "sawtooth");
-  showToast(overdrive ? "⚡ OVERDRIVE MODE ENGAGED!" : "Overdrive disengaged");
-}
+const prismBtn = document.getElementById("toggle-aurora");
+prismBtn.addEventListener("click", () => {
+  prismHigh = !prismHigh;
+  prismBtn.textContent = `Prism Light: ${prismHigh ? "High" : "Subtle"}`;
+});
 
-document.getElementById("cycle-accent").addEventListener("click", cycleAccent);
-document.getElementById("overdrive-btn").addEventListener("click", toggleOverdrive);
-document.getElementById("toggle-sound").addEventListener("click", () => {
-  soundEnabled = !soundEnabled;
-  document.getElementById("sound-label").textContent = soundEnabled ? "🔊 SFX ON" : "🔇 SFX OFF";
-  if (soundEnabled) playTone(660, 0.08);
+document.getElementById("reset-cam").addEventListener("click", () => {
+  mouse.targetX = 0;
+  mouse.targetY = 0;
+  showToast("Camera centered");
 });
 
 document.getElementById("copy-profile").addEventListener("click", async () => {
   await navigator.clipboard.writeText(`@${currentUsername}`);
-  playTone(540, 0.06);
   showToast(`Copied @${currentUsername}`);
 });
 
@@ -512,8 +405,8 @@ const cmdInput = document.getElementById("cmd-input");
 const cmdList = document.getElementById("cmd-list");
 
 const COMMANDS = [
-  { label: "Toggle Overdrive Mode", shortcut: "⚡", action: toggleOverdrive },
-  { label: "Switch Neon Theme", shortcut: "🎨", action: cycleAccent },
+  { label: "Toggle UI Overlay (View 3D Scenery)", shortcut: "H", action: () => document.getElementById("toggle-hud").click() },
+  { label: "Toggle Prism Light Intensity", shortcut: "P", action: () => prismBtn.click() },
   { label: "Open GitHub Profile", shortcut: "↗", action: () => window.open(`https://github.com/${currentUsername}`, "_blank") },
   { label: "Copy @username", shortcut: "⌘C", action: async () => { await navigator.clipboard.writeText(`@${currentUsername}`); showToast(`Copied @${currentUsername}`); } },
   { label: "Reload Live GitHub Data", shortcut: "↻", action: () => loadProfile(currentUsername) },

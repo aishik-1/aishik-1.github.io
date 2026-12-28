@@ -1,64 +1,60 @@
 <!DOCTYPE html>
-<html lang="en" data-accent="cyan">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aishik Roy — Arcade Bento Portfolio</title>
+  <title>Aishik Roy — Interactive 3D Portfolio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
 </head>
 <body>
-  <!-- Always-Animated 60fps Arcade Starfield & Grid Canvas -->
-  <canvas id="arcade-bg" aria-hidden="true"></canvas>
-  <div class="crt-scanlines" aria-hidden="true"></div>
+  <!-- Real-Time Three.js 3D Atmospheric Scenery -->
+  <canvas id="three-scene" aria-hidden="true"></canvas>
 
   <header class="topbar">
     <div class="topbar-left">
-      <span class="status-dot"></span>
-      <span class="mono neon-text" id="top-handle">PLAYER 1 // @aishik-1</span>
+      <span class="prism-dot"></span>
+      <span class="mono handle-text" id="top-handle">aishik-1</span>
+      <span class="divider">·</span>
+      <span class="mono muted small-text">THREE.JS REAL-TIME 3D</span>
     </div>
     <div class="topbar-actions">
-      <button class="cmd-btn" id="toggle-sound" type="button" title="Toggle 8-bit Sound Effects">
-        <span id="sound-label">🔇 SFX OFF</span>
+      <button class="glass-btn" id="toggle-hud" type="button" title="Hide UI to admire 3D scenery">
+        <span id="hud-label">Hide UI</span>
       </button>
-      <button class="cmd-btn" id="open-cmd" type="button" title="Open Command Palette">
+      <button class="glass-btn" id="open-cmd" type="button">
         <span>Command</span>
         <kbd>⌘K</kbd>
       </button>
-      <button class="icon-btn" id="cycle-accent" type="button" title="Switch Neon Theme">🎨</button>
     </div>
   </header>
 
-  <main class="bento-container">
-    <!-- 1. RPG Player Hero Card (2 cols) -->
-    <section class="bento-card span-2 hero-card" data-spotlight>
+  <main class="bento-container" id="main-hud">
+    <!-- 1. Hero Card (2 cols) -->
+    <section class="glass-card span-2 hero-card" data-spotlight>
       <div class="hero-top">
-        <div class="avatar-wrap">
-          <img id="avatar" src="https://avatars.githubusercontent.com/u/583231?v=4" alt="Avatar" />
-          <span class="lvl-badge mono" id="lvl-badge">LVL 1</span>
+        <div class="avatar-prism">
+          <img id="avatar" src="https://github.com/aishik-1.png" alt="Aishik Roy" />
         </div>
         <div class="hero-badges">
-          <span class="pill live"><span class="pulse"></span> PLAYER 1 READY</span>
-          <span class="pill mono" id="location-pill">📍 Earth</span>
+          <span class="pill"><span class="live-dot"></span> Open to Collaborate</span>
+          <span class="pill mono" id="location-pill">India · IST</span>
         </div>
       </div>
 
       <div class="hero-body">
-        <h1 id="display-name">Loading Player...</h1>
-        <p class="subtitle mono" id="role-line">&gt; JS MAGE · FULL-STACK · GAME-DEV</p>
-        <p class="bio" id="bio-text">Fetching live GitHub quest data...</p>
-
-        <div class="xp-wrap">
-          <div class="xp-labels mono">
-            <span id="xp-text">XP 0</span>
-            <span id="xp-next">0% TO NEXT LVL</span>
-          </div>
-          <div class="xp-track">
-            <div class="xp-fill" id="xp-fill"></div>
-          </div>
-        </div>
+        <h1 id="display-name">Aishik Roy</h1>
+        <p class="subtitle mono" id="role-line">JavaScript · TypeScript · 3D Web · AI</p>
+        <p class="bio" id="bio-text">Building atmospheric, modern web experiences and intelligent tools.</p>
       </div>
 
       <div class="hero-actions">
@@ -67,90 +63,75 @@
         </a>
         <button id="copy-profile" class="btn ghost" type="button">Copy Handle</button>
         <form id="user-switch-form" class="user-switch">
-          <input id="user-input" type="text" placeholder="Load any GitHub player..." aria-label="GitHub username" />
+          <input id="user-input" type="text" placeholder="Load GitHub user..." aria-label="GitHub username" />
           <button type="submit" class="btn ghost small">Load</button>
         </form>
       </div>
     </section>
 
-    <!-- 2. Playable Arcade Mini-Game Card -->
-    <section class="bento-card game-card" data-spotlight>
+    <!-- 2. Live Metrics Card -->
+    <section class="glass-card stats-card" data-spotlight>
       <div class="card-header">
-        <h2>🕹️ Star Catcher</h2>
-        <div class="mono game-scores">
-          <span>SCR <strong id="game-score">0</strong></span>
-          <span>HI <strong id="game-best">0</strong></span>
-        </div>
-      </div>
-      <div class="game-stage">
-        <canvas id="mini-game" width="320" height="210"></canvas>
-        <div id="game-overlay" class="game-overlay">
-          <p class="mono blink-text" id="game-status">DEMO MODE · CATCH ★ DODGE 👾</p>
-          <button id="start-game" class="btn primary small" type="button">▶ PLAY NOW</button>
-        </div>
-      </div>
-      <p class="muted small-note mono">Move: ← → / A D / Mouse · Catch ★ (+10) ◆ (+25)</p>
-    </section>
-
-    <!-- 3. Character Stats Card -->
-    <section class="bento-card stats-card" data-spotlight>
-      <div class="card-header">
-        <h2>⚡ Character Stats</h2>
+        <h2>Overview</h2>
         <span class="mono tag">LIVE API</span>
       </div>
       <div class="stats-grid">
         <div class="stat-tile">
-          <span class="stat-label">QUESTS (REPOS)</span>
+          <span class="stat-label">REPOSITORIES</span>
           <span class="stat-value" id="stat-repos">0</span>
         </div>
         <div class="stat-tile">
-          <span class="stat-label">STARS EARNED</span>
+          <span class="stat-label">STARS</span>
           <span class="stat-value" id="stat-stars">0</span>
         </div>
         <div class="stat-tile">
-          <span class="stat-label">GUILD (FOLLOWERS)</span>
+          <span class="stat-label">FOLLOWERS</span>
           <span class="stat-value" id="stat-followers">0</span>
         </div>
         <div class="stat-tile">
-          <span class="stat-label">LOOT (FORKS)</span>
+          <span class="stat-label">FORKS</span>
           <span class="stat-value" id="stat-forks">0</span>
         </div>
       </div>
     </section>
 
-    <!-- 4. Skill Loadout (Languages) Card -->
-    <section class="bento-card langs-card" data-spotlight>
+    <!-- 3. Languages Card -->
+    <section class="glass-card langs-card" data-spotlight>
       <div class="card-header">
-        <h2>⚔️ Skill Loadout</h2>
-        <span class="mono tag">TECH TREE</span>
+        <h2>Languages</h2>
+        <span class="mono tag">DISTRIBUTION</span>
       </div>
       <div id="lang-bar" class="lang-bar"></div>
       <ul id="lang-list" class="lang-list"></ul>
     </section>
 
-    <!-- 5. Power-Ups & Controls Card -->
-    <section class="bento-card stack-card" data-spotlight>
+    <!-- 4. Stack & Scene Controls -->
+    <section class="glass-card stack-card span-2" data-spotlight>
       <div class="card-header">
-        <h2>🔋 Power-Ups</h2>
-        <span class="mono tag">EQUIPPED</span>
+        <h2>Core Stack &amp; 3D Environment</h2>
+        <span class="mono tag">WEBGL · THREE.JS</span>
       </div>
       <div class="stack-pills">
-        <span class="stack-pill">JavaScript</span>
+        <span class="stack-pill">JavaScript (ES2025)</span>
         <span class="stack-pill">TypeScript</span>
+        <span class="stack-pill">Three.js / WebGL</span>
         <span class="stack-pill">Node.js</span>
-        <span class="stack-pill">HTML5 Canvas</span>
-        <span class="stack-pill">Web Audio</span>
-        <span class="stack-pill">GitHub Actions</span>
+        <span class="stack-pill">React / Next.js</span>
+        <span class="stack-pill">AI &amp; REST APIs</span>
       </div>
-      <button id="overdrive-btn" class="btn ghost small full-w" type="button">⚡ Toggle Overdrive Mode</button>
+      <div class="scene-controls">
+        <button class="btn ghost small" id="toggle-aurora" type="button">Prism Light: High</button>
+        <button class="btn ghost small" id="reset-cam" type="button">Reset Camera</button>
+        <span class="muted small-text mono">Move mouse to pan 3D alpine lake</span>
+      </div>
     </section>
 
-    <!-- 6. Active Quests (Repositories) Full Width -->
-    <section class="bento-card span-3 projects-card" data-spotlight>
+    <!-- 5. Selected Work (Repositories) -->
+    <section class="glass-card span-3 projects-card" data-spotlight>
       <div class="card-header wrap">
         <div>
-          <h2>🚀 Active Quests (Repositories)</h2>
-          <p class="muted small-note">Click any quest card to inspect loot & details, or filter by skill.</p>
+          <h2>Selected Work</h2>
+          <p class="muted small-text">Live repositories from GitHub. Click any card for details.</p>
         </div>
         <div id="lang-filters" class="filter-bar"></div>
       </div>
@@ -162,14 +143,14 @@
   <dialog id="repo-modal" class="modal">
     <div class="modal-content">
       <div class="modal-header">
-        <h3 id="modal-title">Quest</h3>
-        <button id="close-modal" class="icon-btn" type="button" aria-label="Close">✕</button>
+        <h3 id="modal-title">Repository</h3>
+        <button id="close-modal" class="glass-btn" type="button" aria-label="Close">✕</button>
       </div>
       <p id="modal-desc" class="bio"></p>
       <div id="modal-meta" class="modal-meta mono"></div>
       <div class="modal-actions">
         <a id="modal-link" class="btn primary" href="#" target="_blank" rel="noreferrer">Open on GitHub ↗</a>
-        <a id="modal-homepage" class="btn ghost" href="#" target="_blank" rel="noreferrer" hidden>Play / Demo ↗</a>
+        <a id="modal-homepage" class="btn ghost" href="#" target="_blank" rel="noreferrer" hidden>Live Site ↗</a>
       </div>
     </div>
   </dialog>
@@ -177,13 +158,13 @@
   <!-- Command Palette Modal -->
   <dialog id="cmd-modal" class="modal cmd-modal">
     <div class="cmd-box">
-      <input id="cmd-input" type="text" placeholder="Type a command..." autocomplete="off" />
+      <input id="cmd-input" type="text" placeholder="Search commands..." autocomplete="off" />
       <ul id="cmd-list" class="cmd-list"></ul>
     </div>
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>
