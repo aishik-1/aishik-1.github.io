@@ -217,6 +217,19 @@ function animateCount(el, target) {
   requestAnimationFrame(step);
 }
 
+const PRIORITY_REPOS = ["BhashaBridge", "Jumbo-Typer-Pro", "Bio-Trail", "Tech-Verse"];
+
+function sortRepos(repos) {
+  return [...repos].sort((a, b) => {
+    const ia = PRIORITY_REPOS.indexOf(a.name);
+    const ib = PRIORITY_REPOS.indexOf(b.name);
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return -1;
+    if (ib !== -1) return 1;
+    return b.stargazers_count - a.stargazers_count || new Date(b.pushed_at) - new Date(a.pushed_at);
+  });
+}
+
 async function loadProfile(username) {
   currentUsername = username.trim() || DEFAULT_USERNAME;
   document.getElementById("top-handle").textContent = currentUsername;
@@ -235,9 +248,7 @@ async function loadProfile(username) {
 
     renderProfile(user, nonForks);
     renderLanguages(nonForks);
-    currentRepos = [...nonForks].sort(
-      (a, b) => b.stargazers_count - a.stargazers_count || new Date(b.pushed_at) - new Date(a.pushed_at)
-    );
+    currentRepos = sortRepos(nonForks);
     renderFilters(currentRepos);
     renderProjects(currentRepos.slice(0, 6));
   } catch (err) {
